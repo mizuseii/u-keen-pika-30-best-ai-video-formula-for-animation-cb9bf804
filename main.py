@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Write the chosen make.fun entry text to /output/entry.txt.
 
-Deterministic: no network, no randomness, no time dependence, no input.
-Falls back to ./output/entry.txt locally when /output does not exist.
+The program holds the entry text as a single constant and writes it, and
+nothing else, to ``entry.txt``. It is deterministic: no network, no
+randomness, no time dependence, no input. Before writing, it runs the same
+gate the bounty applies: the text must be non-blank UTF-8 of 1-1000
+characters. Falls back to ./output/entry.txt locally when /output does not
+exist.
 """
 
 import os
 
-ENTRY = (
+ENTRY_TEXT = (
     "TEMPLATE: '[CHAR], [ACTION], [SETTING], [LIGHT], Pixar-style 3D, soft warm "
     "lighting, 9:16, 24fps, camera [MOVE]'. CHAR: 'Milo, small orange tabby cat, "
     "big green eyes, blue knitted scarf'. CHARACTER LOCK: sheet + seed 424242 + "
@@ -24,12 +28,27 @@ ENTRY = (
 )
 
 
+def validate_entry(text):
+    """Gate self-check mirroring the bounty gate.
+
+    The entry must be non-blank UTF-8 text of 1-1000 characters.
+    Raises ValueError (or UnicodeEncodeError) instead of writing bad output.
+    """
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("entry text must be non-blank")
+    if not 1 <= len(text) <= 1000:
+        raise ValueError("entry text must be 1-1000 characters, got %d" % len(text))
+    text.encode("utf-8")
+    return text
+
+
 def main():
+    text = validate_entry(ENTRY_TEXT)
     out_dir = "/output" if os.path.isdir("/output") else os.path.join(".", "output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(ENTRY)
+        f.write(text)
 
 
 if __name__ == "__main__":
